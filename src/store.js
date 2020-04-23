@@ -92,6 +92,31 @@ class ToolStore {
     this.persist();
     return clone(tool);
   }
+
+  reserveTool(id, input = {}, { now = Date.now() } = {}) {
+    const tool = this.find(id);
+    if (tool.status !== 'available') throw new ConflictError('tool is not available');
+    const borrower = text(input.borrower, 'borrower', 80);
+    const contact = text(input.contact, 'contact', 120).toLowerCase();
+    const dueDate = text(input.dueDate, 'dueDate', 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate) || Number.isNaN(Date.parse(dueDate + 'T00:00:00Z'))) {
+      throw new ValidationError('dueDate must be YYYY-MM-DD');
+    }
+    if (dueDate < nowIso(now).slice(0, 10)) throw new ValidationError('dueDate cannot be in the past');
+    const loan = {
+      id: 'loan-' + (++this.state.counter),
+      borrower,
+      contact,
+      dueDate,
+      checkoutPhotos: photoList(input.photos, 'photos', true),
+      checkoutNote: input.note ? text(input.note, 'note', 240) : '',
+      startedAt: nowIso(now),
+    };
+    tool.loan = loan;
+    tool.status = 'on_loan';
+    this.persist();
+    return clone({ kind: 'loan', loan, tool });
+  }
 }
 
 module.exports = { ToolStore, ValidationError, ConflictError, NotFoundError, text, photoList, nowIso };
