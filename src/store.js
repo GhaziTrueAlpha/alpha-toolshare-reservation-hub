@@ -6,6 +6,7 @@ class ValidationError extends Error {}
 class ConflictError extends Error {}
 class NotFoundError extends Error {}
 
+const HOLD_MS = 24 * 60 * 60 * 1000;
 const nowIso = (now) => new Date(now || Date.now()).toISOString();
 
 function text(value, field, max = 120) {
@@ -95,28 +96,52 @@ class ToolStore {
 
   reserveTool(id, input = {}, { now = Date.now() } = {}) {
     const tool = this.find(id);
-    if (tool.status !== 'available') throw new ConflictError('tool is not available');
+    const stamp = nowIso(now);
+    if (tool.status === 'reserved' && tool.hold && Date.parse(tool.hold.expiresAt) <= now) {
+      tool.hold = null;
+      tool.status = 'available';
+      this.persist();
+    }
     const borrower = text(input.borrower, 'borrower', 80);
     const contact = text(input.contact, 'contact', 120).toLowerCase();
-    const dueDate = text(input.dueDate, 'dueDate', 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate) || Number.isNaN(Date.parse(dueDate + 'T00:00:00Z'))) {
-      throw new ValidationError('dueDate must be YYYY-MM-DD');
+    const confirming = tool.status === 'reserved' && tool.hold && tool.hold.contact === contact;
+    if (tool.status === 'available' || confirming) {
+      const dueDate = text(input.dueDate, 'dueDate', 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate) || Number.isNaN(Date.parse(dueDate + 'T00:00:00Z'))) {
+        throw new ValidationError('dueDate must be YYYY-MM-DD');
+      }
+      if (dueDate < stamp.slice(0, 10)) throw new ValidationError('dueDate cannot be in the past');
+      const loan = {
+        id: 'loan-' + (++this.state.counter),
+        borrower,
+        contact,
+        dueDate,
+        checkoutPhotos: photoList(input.photos, 'photos', true),
+        checkoutNote: input.note ? text(input.note, 'note', 240) : '',
+        startedAt: stamp,
+      };
+      const confirmedHold = confirming ? tool.hold.id : null;
+      tool.hold = null;
+      tool.loan = loan;
+      tool.status = 'on_loan';
+      this.persist();
+      return clone({ kind: 'loan', loan, confirmedHold, tool });
     }
-    if (dueDate < nowIso(now).slice(0, 10)) throw new ValidationError('dueDate cannot be in the past');
-    const loan = {
-      id: 'loan-' + (++this.state.counter),
+    if (tool.loan && tool.loan.contact === contact) throw new ConflictError('this borrower already has the tool');
+    if (tool.waitlist.some((entry) => entry.contact.toLowerCase() === contact)) {
+      throw new ConflictError('contact is already on the waitlist');
+    }
+    const entry = {
+      id: 'wait-' + (++this.state.counter),
       borrower,
       contact,
-      dueDate,
-      checkoutPhotos: photoList(input.photos, 'photos', true),
-      checkoutNote: input.note ? text(input.note, 'note', 240) : '',
-      startedAt: nowIso(now),
+      note: input.note ? text(input.note, 'note', 240) : '',
+      requestedAt: stamp,
     };
-    tool.loan = loan;
-    tool.status = 'on_loan';
+    tool.waitlist.push(entry);
     this.persist();
-    return clone({ kind: 'loan', loan, tool });
+    return clone({ kind: 'waitlist', entry, position: tool.waitlist.length, tool });
   }
 }
 
-module.exports = { ToolStore, ValidationError, ConflictError, NotFoundError, text, photoList, nowIso };
+module.exports = { ToolStore, ValidationError, ConflictError, NotFoundError, text, photoList, nowIso, HOLD_MS };
