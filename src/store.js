@@ -94,12 +94,31 @@ class ToolStore {
     return clone(tool);
   }
 
+  _promote(tool, now) {
+    const next = tool.waitlist.shift();
+    if (!next) {
+      tool.status = 'available';
+      tool.hold = null;
+      return null;
+    }
+    tool.status = 'reserved';
+    tool.hold = {
+      id: 'hold-' + (++this.state.counter),
+      borrower: next.borrower,
+      contact: next.contact,
+      promotedAt: nowIso(now),
+      expiresAt: new Date(now + HOLD_MS).toISOString(),
+    };
+    return { hold: clone(tool.hold), entry: clone(next) };
+  }
+
   reserveTool(id, input = {}, { now = Date.now() } = {}) {
     const tool = this.find(id);
     const stamp = nowIso(now);
     if (tool.status === 'reserved' && tool.hold && Date.parse(tool.hold.expiresAt) <= now) {
       tool.hold = null;
       tool.status = 'available';
+      this._promote(tool, now);
       this.persist();
     }
     const borrower = text(input.borrower, 'borrower', 80);
@@ -141,6 +160,35 @@ class ToolStore {
     tool.waitlist.push(entry);
     this.persist();
     return clone({ kind: 'waitlist', entry, position: tool.waitlist.length, tool });
+  }
+
+  returnTool(id, input = {}, { now = Date.now() } = {}) {
+    const tool = this.find(id);
+    if (tool.status !== 'on_loan' || !tool.loan) throw new ConflictError('tool is not currently on loan');
+    const photos = photoList(input.photos, 'photos', true);
+    const note = input.note ? text(input.note, 'note', 300) : '';
+    const condition = input.condition ? text(input.condition, 'condition', 240) : tool.condition;
+    const stamp = nowIso(now);
+    const entry = {
+      loanId: tool.loan.id,
+      borrower: tool.loan.borrower,
+      dueDate: tool.loan.dueDate,
+      startedAt: tool.loan.startedAt,
+      returnedAt: stamp,
+      overdueDays: Math.max(0, Math.round((Date.parse(stamp.slice(0, 10)) - Date.parse(tool.loan.dueDate)) / 86400000)),
+      returnNote: note,
+      returnPhotos: photos,
+      conditionBefore: tool.condition,
+      conditionAfter: condition,
+      changed: condition !== tool.condition,
+    };
+    tool.history.unshift(entry);
+    tool.condition = condition;
+    const returnedLoan = tool.loan;
+    tool.loan = null;
+    const promoted = this._promote(tool, now);
+    this.persist();
+    return clone({ tool, returnedLoan, historyEntry: entry, promoted });
   }
 }
 
