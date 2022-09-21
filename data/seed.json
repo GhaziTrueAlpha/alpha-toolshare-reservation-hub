@@ -1,0 +1,44 @@
+{
+  "counter": 3,
+  "tools": [
+    {
+      "id": "tool-1",
+      "name": "18V Cordless Drill",
+      "category": "Power tools",
+      "deposit": 25,
+      "condition": "good - chuck tight, two batteries and charger",
+      "photo": null,
+      "status": "available",
+      "loan": null,
+      "hold": null,
+      "waitlist": [],
+      "history": []
+    },
+    {
+      "id": "tool-2",
+      "name": "6 ft Folding Ladder",
+      "category": "Yard",
+      "deposit": 15,
+      "condition": "fair - scuffed rails, locks firm",
+      "photo": null,
+      "status": "available",
+      "loan": null,
+      "hold": null,
+      "waitlist": [],
+      "history": []
+    },
+    {
+      "id": "tool-3",
+      "name": "Carpet Cleaner",
+      "category": "Cleaning",
+      "deposit": 40,
+      "condition": "good - clean tank, spare belt included",
+      "photo": null,
+      "status": "available",
+      "loan": null,
+      "hold": null,
+      "waitlist": [],
+      "history": []
+    }
+  ]
+}
