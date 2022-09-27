@@ -4,14 +4,15 @@
 
 **Stack:** Web Dev - Full Stack
 
-**Status:** v0.5.0 development checkpoint (2021-02-18)
+**Status:** v0.8.0 development checkpoint (2022-09-27)
 
 ## Recent checkpoints
-- v0.1.0 (2019-12-02): Scaffold tool inventory store with validation and atomic JSON persistence
-- v0.2.0 (2020-04-23): Add first-available checkout flow with due date and photo evidence
 - v0.3.0 (2020-04-29): tighten Queue unavailable tools on a FIFO waitlist and confirm holder reservations implementation notes in...
 - v0.4.0 (2021-02-08): Queue unavailable tools on a FIFO waitlist and confirm holder reservations
 - v0.5.0 (2021-02-18): polish Record returns with photo evidence, history, overdue days and waitlist promotion implementation...
+- v0.6.0 (2021-10-08): Record returns with photo evidence, history, overdue days and waitlist promotion
+- v0.7.0 (2022-09-21): Seed a realistic lending shelf and ignore runtime state files
+- v0.8.0 (2022-09-27): capture Serve shelf state and tool creation over a Node HTTP API implementation notes in DEVLOG
 
 ## Next milestone
-- v0.6.0: Record returns with photo evidence, history, overdue days and waitlist promotion
+- v0.9.0: Serve shelf state and tool creation over a Node HTTP API

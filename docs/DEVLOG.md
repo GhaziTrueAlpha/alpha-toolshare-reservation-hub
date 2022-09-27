@@ -6,3 +6,6 @@
 ## v0.5.0 — 2021-02-18
 - polish Record returns with photo evidence, history, overdue days and waitlist promotion implementation...
 
+## v0.8.0 — 2022-09-27
+- capture Serve shelf state and tool creation over a Node HTTP API implementation notes in DEVLOG
+
