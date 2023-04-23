@@ -9,3 +9,6 @@
 ## v0.8.0 — 2022-09-27
 - capture Serve shelf state and tool creation over a Node HTTP API implementation notes in DEVLOG
 
+## v0.10.0 — 2023-04-23
+- polish Wire reservation and return endpoints with seed boot and graceful config implementation notes in DEVLOG
+

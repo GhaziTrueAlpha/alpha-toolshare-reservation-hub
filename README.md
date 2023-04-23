@@ -4,15 +4,15 @@
 
 **Stack:** Web Dev - Full Stack
 
-**Status:** v0.8.0 development checkpoint (2022-09-27)
+**Status:** v0.10.0 development checkpoint (2023-04-23)
 
 ## Recent checkpoints
-- v0.3.0 (2020-04-29): tighten Queue unavailable tools on a FIFO waitlist and confirm holder reservations implementation notes in...
-- v0.4.0 (2021-02-08): Queue unavailable tools on a FIFO waitlist and confirm holder reservations
 - v0.5.0 (2021-02-18): polish Record returns with photo evidence, history, overdue days and waitlist promotion implementation...
 - v0.6.0 (2021-10-08): Record returns with photo evidence, history, overdue days and waitlist promotion
 - v0.7.0 (2022-09-21): Seed a realistic lending shelf and ignore runtime state files
 - v0.8.0 (2022-09-27): capture Serve shelf state and tool creation over a Node HTTP API implementation notes in DEVLOG
+- v0.9.0 (2023-04-21): Serve shelf state and tool creation over a Node HTTP API
+- v0.10.0 (2023-04-23): polish Wire reservation and return endpoints with seed boot and graceful config implementation notes in DEVLOG
 
 ## Next milestone
-- v0.9.0: Serve shelf state and tool creation over a Node HTTP API
+- v0.12.0: Wire reservation and return endpoints with seed boot and graceful config
