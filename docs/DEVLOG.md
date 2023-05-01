@@ -12,3 +12,6 @@
 ## v0.10.0 — 2023-04-23
 - polish Wire reservation and return endpoints with seed boot and graceful config implementation notes in DEVLOG
 
+## v0.11.0 — 2023-05-01
+- expand Wire reservation and return endpoints with seed boot and graceful config implementation notes in DEVLOG
+
