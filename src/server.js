@@ -81,6 +81,16 @@ function createApp(store, { publicDir = PUBLIC_DIR } = {}) {
         const tool = store.addTool(await readJson(req));
         return sendJson(res, 201, { tool });
       }
+      const reserveMatch = url.pathname.match(/^\/api\/tools\/([^/]+)\/reserve$/);
+      if (req.method === 'POST' && reserveMatch) {
+        const result = store.reserveTool(decodeURIComponent(reserveMatch[1]), await readJson(req));
+        return sendJson(res, result.kind === 'waitlist' ? 202 : 201, result);
+      }
+      const returnMatch = url.pathname.match(/^\/api\/tools\/([^/]+)\/return$/);
+      if (req.method === 'POST' && returnMatch) {
+        const result = store.returnTool(decodeURIComponent(returnMatch[1]), await readJson(req));
+        return sendJson(res, 200, result);
+      }
       return sendJson(res, 404, { error: 'not found' });
     } catch (err) {
       if (err.status) return sendJson(res, err.status, { error: err.message });
@@ -93,4 +103,16 @@ function createApp(store, { publicDir = PUBLIC_DIR } = {}) {
   });
 }
 
-module.exports = { createApp, readJson, summarize };
+function start() {
+  const dataFile = process.env.DATA_FILE || path.join(__dirname, '..', 'data', 'state.json');
+  const seed = require('../data/seed.json');
+  const store = new ToolStore({ file: dataFile, seed });
+  const port = Number(process.env.PORT) || 4173;
+  const server = createApp(store);
+  server.listen(port, () => console.log('ToolShelf lending desk: http://localhost:' + port));
+  return server;
+}
+
+if (require.main === module) start();
+
+module.exports = { createApp, readJson, summarize, start };
