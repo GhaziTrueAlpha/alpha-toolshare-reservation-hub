@@ -15,3 +15,6 @@
 ## v0.11.0 — 2023-05-01
 - expand Wire reservation and return endpoints with seed boot and graceful config implementation notes in DEVLOG
 
+## v0.13.0 — 2023-09-20
+- clarify Build responsive lending desk markup with handoff and tool forms implementation notes in DEVLOG
+
