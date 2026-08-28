@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ToolShelf Lending Desk</title>
+<style>
+  :root { --ink: #1f2a24; --paper: #f5f1e8; --card: #fffdf7; --line: #d9d1bf; --accent: #1d6b52; --warn: #9c4221; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+  header { padding: 24px clamp(16px, 4vw, 48px); background: var(--accent); color: #fff; }
+  header h1 { margin: 0; font-size: clamp(24px, 4vw, 36px); letter-spacing: -0.02em; }
+  header p { margin: 4px 0 0; opacity: .9; }
+  main { max-width: 1120px; margin: 0 auto; padding: 24px 16px 64px; display: grid; gap: 18px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  h2 { margin: 0 0 10px; font-size: 18px; }
+  label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+  input, select, button { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: inherit; }
+  button { border: 0; background: var(--accent); color: #fff; font-weight: 700; cursor: pointer; padding: 10px 14px; }
+  button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  #selected { font-weight: 700; margin: 0 0 12px; }
+  #message { min-height: 22px; margin: 10px 0 0; color: var(--warn); font-weight: 600; }
+  .board { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; cursor: pointer; }
+  .card.selected { outline: 3px solid var(--accent); }
+  .cardhead { display: flex; justify-content: space-between; gap: 8px; align-items: start; }
+  .card h3 { margin: 0; font-size: 17px; }
+  .badge { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; padding: 3px 8px; border-radius: 999px; background: #e7e1d2; white-space: nowrap; }
+  .badge.on_loan { background: #fde2cf; color: #7c2d12; }
+  .badge.reserved { background: #dbeafe; color: #1e3a8a; }
+  .muted { color: #5f665f; font-size: 13px; margin: 6px 0; }
+  .card img { max-width: 100%; max-height: 150px; object-fit: cover; border-radius: 8px; margin-top: 8px; }
+  .wait { margin: 8px 0 0; padding-left: 20px; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>ToolShelf</h1>
+  <p id="summary">Loading shelf...</p>
+</header>
+<main>
+  <section class="panel">
+    <h2>Handoff desk</h2>
+    <p id="selected">Pick a tool card below to reserve, join its waitlist, or record a return.</p>
+    <div class="grid2">
+      <label>Borrower<input id="borrower" placeholder="Sam Rivera"></label>
+      <label>Contact<input id="contact" placeholder="sam@example.org"></label>
+      <label>Due date<input id="dueDate" type="date"></label>
+      <label>Condition on return<select id="condition">
+        <option value="">Keep recorded condition</option>
+        <option value="good - no new marks">Good - no new marks</option>
+        <option value="fair - light wear noted">Fair - light wear noted</option>
+        <option value="worn - needs maintenance">Worn - needs maintenance</option>
+        <option value="damaged - hold deposit">Damaged - hold deposit</option>
+      </select></label>
+    </div>
+    <label>Handoff or return note<input id="note" placeholder="Charger included; small scratch on case"></label>
+    <label style="margin-top:12px">Condition photo (PNG, JPEG or WebP; resized in your browser)<input id="photo" type="file" accept="image/png,image/jpeg,image/webp"></label>
+    <div class="actions">
+      <button id="reserveBtn" type="button">Reserve or join waitlist</button>
+      <button id="returnBtn" type="button" class="ghost">Return selected tool</button>
+    </div>
+    <p id="message" role="status"></p>
+  </section>
+  <section class="panel">
+    <h2>Add a tool</h2>
+    <form id="toolForm">
+      <div class="grid2">
+        <label>Name<input id="toolName" required placeholder="Orbital Sander"></label>
+        <label>Category<input id="toolCategory" placeholder="Power tools"></label>
+        <label>Deposit (USD)<input id="toolDeposit" type="number" min="0" step="0.01" value="20"></label>
+        <label>Condition baseline<input id="toolCondition" placeholder="good - case and pads included"></label>
+      </div>
+      <button type="submit">Add to shelf</button>
+    </form>
+  </section>
+  <section id="board" class="board" aria-live="polite"></section>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>
