@@ -18,3 +18,6 @@
 ## v0.13.0 — 2023-09-20
 - clarify Build responsive lending desk markup with handoff and tool forms implementation notes in DEVLOG
 
+## v0.15.0 — 2026-08-30
+- capture Implement browser desk logic with photo resizing and waitlist actions implementation notes in DEVLOG
+
