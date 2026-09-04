@@ -21,3 +21,6 @@
 ## v0.15.0 — 2026-08-30
 - capture Implement browser desk logic with photo resizing and waitlist actions implementation notes in DEVLOG
 
+## v0.16.0 — 2026-09-04
+- outline server.js design notes ahead of v0.17.0
+
