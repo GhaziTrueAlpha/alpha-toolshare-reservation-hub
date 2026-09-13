@@ -24,3 +24,6 @@
 ## v0.16.0 — 2026-09-04
 - outline server.js design notes ahead of v0.17.0
 
+## v0.18.0 — 2026-09-13
+- prepare Add store tests for checkout validation, FIFO promotion and overdue history implementation notes...
+
