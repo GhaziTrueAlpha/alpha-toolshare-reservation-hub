@@ -27,3 +27,6 @@
 ## v0.18.0 — 2026-09-13
 - prepare Add store tests for checkout validation, FIFO promotion and overdue history implementation notes...
 
+## v0.20.0 — 2026-10-10
+- outline Add HTTP integration tests covering API lifecycle, uploads and errors implementation notes in DEVLOG
+
