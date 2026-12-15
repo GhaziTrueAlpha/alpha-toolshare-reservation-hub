@@ -7,14 +7,19 @@ const { ToolStore, ValidationError, ConflictError, NotFoundError } = require('./
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const FILES = { '/': 'index.html', '/index.html': 'index.html', '/app.js': 'app.js' };
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
+const SAFE_HEADERS = {
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'DENY',
+  'referrer-policy': 'no-referrer',
+};
 
 function sendJson(res, status, payload) {
   const body = JSON.stringify(payload);
-  res.writeHead(status, {
+  res.writeHead(status, Object.assign({
     'content-type': 'application/json; charset=utf-8',
     'content-length': Buffer.byteLength(body),
-    'cache-control': 'no-store'
-  });
+    'cache-control': 'no-store',
+  }, SAFE_HEADERS));
   res.end(body);
 }
 
@@ -23,9 +28,18 @@ function serveStatic(res, pathname, dir) {
   if (!name) return false;
   const file = path.join(dir, name);
   if (!fs.existsSync(file)) return false;
-  res.writeHead(200, { 'content-type': MIME[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-cache' });
+  res.writeHead(200, Object.assign({
+    'content-type': MIME[path.extname(file)] || 'application/octet-stream',
+    'cache-control': 'no-cache',
+  }, SAFE_HEADERS));
   res.end(fs.readFileSync(file));
   return true;
+}
+
+function httpError(status, message) {
+  const err = new Error(message);
+  err.status = status;
+  return err;
 }
 
 async function readJson(req, limit = 1500000) {
@@ -37,20 +51,17 @@ async function readJson(req, limit = 1500000) {
     if (size > limit) tooLarge = true;
     else chunks.push(chunk);
   }
-  if (tooLarge) {
-    const err = new Error('payload too large');
-    err.status = 413;
-    throw err;
-  }
+  if (tooLarge) throw httpError(413, 'payload too large');
   const raw = Buffer.concat(chunks).toString('utf8');
   if (!raw.trim()) return {};
+  let data;
   try {
-    return JSON.parse(raw);
+    data = JSON.parse(raw);
   } catch {
-    const err = new Error('invalid JSON body');
-    err.status = 400;
-    throw err;
+    throw httpError(400, 'invalid JSON body');
   }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw httpError(400, 'JSON body must be an object');
+  return data;
 }
 
 function summarize(tools) {
@@ -59,7 +70,7 @@ function summarize(tools) {
     available: tools.filter((tool) => tool.status === 'available').length,
     onLoan: tools.filter((tool) => tool.status === 'on_loan').length,
     reserved: tools.filter((tool) => tool.status === 'reserved').length,
-    waiting: tools.reduce((total, tool) => total + tool.waitlist.length, 0)
+    waiting: tools.reduce((total, tool) => total + tool.waitlist.length, 0),
   };
 }
 
@@ -83,12 +94,16 @@ function createApp(store, { publicDir = PUBLIC_DIR } = {}) {
       }
       const reserveMatch = url.pathname.match(/^\/api\/tools\/([^/]+)\/reserve$/);
       if (req.method === 'POST' && reserveMatch) {
-        const result = store.reserveTool(decodeURIComponent(reserveMatch[1]), await readJson(req));
+        let id;
+        try { id = decodeURIComponent(reserveMatch[1]); } catch { throw httpError(400, 'invalid tool id encoding'); }
+        const result = store.reserveTool(id, await readJson(req));
         return sendJson(res, result.kind === 'waitlist' ? 202 : 201, result);
       }
       const returnMatch = url.pathname.match(/^\/api\/tools\/([^/]+)\/return$/);
       if (req.method === 'POST' && returnMatch) {
-        const result = store.returnTool(decodeURIComponent(returnMatch[1]), await readJson(req));
+        let id;
+        try { id = decodeURIComponent(returnMatch[1]); } catch { throw httpError(400, 'invalid tool id encoding'); }
+        const result = store.returnTool(id, await readJson(req));
         return sendJson(res, 200, result);
       }
       return sendJson(res, 404, { error: 'not found' });
@@ -109,6 +124,17 @@ function start() {
   const store = new ToolStore({ file: dataFile, seed });
   const port = Number(process.env.PORT) || 4173;
   const server = createApp(store);
+  let closing = false;
+  const shutdown = () => {
+    if (closing) return;
+    closing = true;
+    server.close(() => {
+      try { store.persist(); } finally { process.exit(0); }
+    });
+    setTimeout(() => process.exit(1), 3000).unref();
+  };
+  process.once('SIGINT', shutdown);
+  process.once('SIGTERM', shutdown);
   server.listen(port, () => console.log('ToolShelf lending desk: http://localhost:' + port));
   return server;
 }

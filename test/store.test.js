@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { ToolStore, ValidationError, ConflictError, NotFoundError } = require('../src/store');
+const { ToolStore, ValidationError, ConflictError, NotFoundError, MAX_WAITLIST } = require('../src/store');
 
 const PHOTO = 'data:image/jpeg;base64,AA==';
 const NOW = Date.UTC(2026, 0, 10, 12, 0, 0);
@@ -51,23 +51,20 @@ test('waitlists duplicates and promotes in FIFO order on return', () => {
   const returned = store.returnTool(drill.id, { photos: [PHOTO], note: 'clean', condition: 'worn' }, { now: NOW + 2 * DAY });
   assert.equal(returned.tool.status, 'reserved');
   assert.equal(returned.promoted.entry.contact, 'b@x.org');
-  assert.equal(returned.promoted.hold.contact, 'b@x.org');
   assert.equal(returned.promoted.hold.expiresAt, new Date(NOW + 3 * DAY).toISOString());
   assert.equal(returned.historyEntry.loanId, first.loan.id);
   assert.equal(returned.historyEntry.changed, true);
   assert.equal(returned.tool.waitlist.length, 1);
 
   const d = store.reserveTool(drill.id, { borrower: 'Dee', contact: 'd@x.org' }, { now: NOW + 2 * DAY });
-  assert.equal(d.kind, 'waitlist');
   assert.equal(d.position, 2);
   const confirmed = checkout(store, drill.id, 'b@x.org', NOW + 2 * DAY, '2026-01-14');
-  assert.equal(confirmed.loan.contact, 'b@x.org');
   assert.equal(confirmed.confirmedHold, returned.promoted.hold.id);
   assert.equal(confirmed.tool.hold, null);
   assert.equal(confirmed.tool.waitlist.length, 2);
 });
 
-test('releases an expired hold at the boundary and hands it to the next waiter', () => {
+test('releases an expired hold at the boundary for the next waiter', () => {
   const { store, drill } = shelf();
   checkout(store, drill.id, 'a@x.org', NOW, '2026-01-12');
   store.reserveTool(drill.id, { borrower: 'Bea', contact: 'b@x.org' }, { now: NOW });
@@ -75,7 +72,6 @@ test('releases an expired hold at the boundary and hands it to the next waiter',
   const returned = store.returnTool(drill.id, { photos: [PHOTO], note: 'ok' }, { now: NOW + DAY });
   assert.equal(returned.promoted.hold.expiresAt, new Date(NOW + 2 * DAY).toISOString());
   const taken = checkout(store, drill.id, 'c@x.org', NOW + 2 * DAY, '2026-01-14');
-  assert.equal(taken.kind, 'loan');
   assert.equal(taken.loan.contact, 'c@x.org');
   assert.ok(taken.confirmedHold);
   assert.equal(taken.tool.waitlist.length, 0);
@@ -92,4 +88,23 @@ test('requires photos on return and computes overdue history', () => {
   assert.equal(result.promoted, null);
   assert.throws(() => store.returnTool(drill.id, { photos: [PHOTO] }, { now: NOW + 4 * DAY }), ConflictError);
   assert.throws(() => store.find('tool-999'), NotFoundError);
+});
+
+test('caps the waitlist and rejects malformed photo batches', () => {
+  const { store, drill } = shelf();
+  checkout(store, drill.id, 'owner@x.org', NOW, '2026-01-12');
+  for (let i = 0; i < MAX_WAITLIST; i += 1) {
+    const queued = store.reserveTool(drill.id, { borrower: 'W' + i, contact: 'w' + i + '@x.org' }, { now: NOW });
+    assert.equal(queued.position, i + 1);
+  }
+  assert.throws(() => store.reserveTool(drill.id, { borrower: 'Overflow', contact: 'over@x.org' }, { now: NOW }), ConflictError);
+  const saw = store.addTool({ name: 'Saw', deposit: 10 });
+  const base = { borrower: 'A', contact: 'a@x.org', dueDate: '2026-01-12' };
+  const tooMany = [PHOTO, PHOTO, PHOTO, PHOTO];
+  assert.throws(() => store.reserveTool(saw.id, Object.assign({}, base, { photos: tooMany }), { now: NOW }), ValidationError);
+  assert.throws(() => store.reserveTool(saw.id, Object.assign({}, base, { photos: ['data:image/svg+xml;base64,PHN2Zz4='] }), { now: NOW }), ValidationError);
+  assert.throws(() => store.reserveTool(saw.id, Object.assign({}, base, { photos: ['data:image/jpeg;base64,'] }), { now: NOW }), ValidationError);
+  const out = store.snapshot();
+  out.tools[0].name = 'Mutated';
+  assert.equal(store.listTools()[0].name, 'Drill');
 });

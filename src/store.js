@@ -7,6 +7,7 @@ class ConflictError extends Error {}
 class NotFoundError extends Error {}
 
 const HOLD_MS = 24 * 60 * 60 * 1000;
+const MAX_WAITLIST = 50;
 const nowIso = (now) => new Date(now || Date.now()).toISOString();
 
 function text(value, field, max = 120) {
@@ -24,7 +25,7 @@ function photoList(value, field = 'photos', required = false) {
   if (value.length > 3) throw new ValidationError(field + ' allows at most 3 photos');
   return value.map((item, i) => {
     const photo = text(item, field + '[' + i + ']', 180000);
-    if (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(photo)) {
+    if (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(photo)) {
       throw new ValidationError(field + '[' + i + '] must be a PNG, JPEG or WebP data URL');
     }
     return photo;
@@ -150,6 +151,7 @@ class ToolStore {
     if (tool.waitlist.some((entry) => entry.contact.toLowerCase() === contact)) {
       throw new ConflictError('contact is already on the waitlist');
     }
+    if (tool.waitlist.length >= MAX_WAITLIST) throw new ConflictError('waitlist is full');
     const entry = {
       id: 'wait-' + (++this.state.counter),
       borrower,
@@ -192,4 +194,4 @@ class ToolStore {
   }
 }
 
-module.exports = { ToolStore, ValidationError, ConflictError, NotFoundError, text, photoList, nowIso, HOLD_MS };
+module.exports = { ToolStore, ValidationError, ConflictError, NotFoundError, text, photoList, nowIso, HOLD_MS, MAX_WAITLIST };

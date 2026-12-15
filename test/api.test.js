@@ -57,18 +57,22 @@ test('runs the full lending lifecycle over HTTP', async (t) => {
   assert.equal(bad.status, 400);
 });
 
-test('rejects malformed JSON, oversized payloads and unknown static files', async (t) => {
+test('rejects malformed bodies, oversized payloads and unknown files safely', async (t) => {
   const { server, base } = await boot();
   t.after(() => server.close());
 
   const malformed = await call(base, 'POST', '/api/tools', null, '{"name":');
   assert.equal(malformed.status, 400);
+  const arrayBody = await call(base, 'POST', '/api/tools', null, '[]');
+  assert.equal(arrayBody.status, 400);
   const huge = await call(base, 'POST', '/api/tools', { name: 'x', padding: 'a'.repeat(1600000) });
   assert.equal(huge.status, 413);
   const missing = await call(base, 'GET', '/api/nope');
   assert.equal(missing.status, 404);
+  assert.equal(missing.headers.get('x-content-type-options'), 'nosniff');
   const html = await fetch(base + '/');
   assert.equal(html.status, 200);
+  assert.equal(html.headers.get('x-frame-options'), 'DENY');
   assert.match(await html.text(), /ToolShelf/);
   const leak = await fetch(base + '/package.json');
   assert.equal(leak.status, 404);
